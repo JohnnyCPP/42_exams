@@ -124,7 +124,6 @@ int	main(int argc, char **argv)
 	listen_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (listen_fd < 0)
 		fail(MSG_FATAL);
-	memset(&address, 0, sizeof(address));
 	memset(clients, 0, sizeof(clients));
 	memset(read_buffer, 0, sizeof(read_buffer));
 	memset(write_buffer, 0, sizeof(write_buffer));
@@ -196,23 +195,23 @@ int	main(int argc, char **argv)
 			buffer = &clients[current_fd].buffer;
 			length = &clients[current_fd].length;
 			cap = &clients[current_fd].cap;
+			if (*cap == 0)
+			{
+				*buffer = (char *) calloc(8192, sizeof(char));
+				if (!*buffer)
+				{
+					clear_resources(clients);
+					fail(MSG_FATAL);
+				}
+				*length = sprintf(*buffer, MSG_PREFIX, clients[current_fd].id);
+				*cap = 8192;
+			}
 			i = 0;
 			while (i < bytes)
 			{
-				if (*cap == 0)
-				{
-					*buffer = calloc(8192, sizeof(char));
-					if (!*buffer)
-					{
-						clear_resources(clients);
-						fail(MSG_FATAL);
-					}
-					*length = sprintf(*buffer, MSG_PREFIX, clients[current_fd].id);
-					*cap = 8192;
-				}
 				if (*length >= *cap - 2)
 				{
-					tmp = realloc(*buffer, *cap * 2);
+					tmp = (char *) realloc(*buffer, *cap * 2);
 					if (!tmp)
 					{
 						clear_resources(clients);
